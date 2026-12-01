@@ -1128,8 +1128,8 @@
         kontak: 'Telp: (021) 5299-1234 | Email: halo@navischool.com | Situs: navischool.com',
         penandatangan: 'Hendra Wijaya, S.E.',
         jabatanPenandatangan: 'Manajer SDM & Keuangan',
-        kotaTitimangsa: 'Jakarta Selatan',
-        tglCetak: '25-11-2026'
+        kotaTitimangsa: 'Jakarta',
+        tglCetak: '01-12-2026'
       },
       _sanitize(u) {
         const copy = Object.assign({}, u);
@@ -1363,6 +1363,22 @@
         if (textMatch) {
           const m = idMonths[textMatch[2].toLowerCase()];
           if (m) return ((textMatch[1].padStart(2, '0')) + '-' + (m) + '-' + (textMatch[3]));
+        }
+
+        /* "Tue Dec 01 2026 00:00:00 GMT+0700 (Waktu Indonesia Barat)" */
+        if (new RegExp('^[A-Za-z]{3}\\s+[A-Za-z]{3}\\s+\\d{1,2}\\s+\\d{4}').test(str)) {
+          const parsedJs = new Date(str);
+          if (!isNaN(parsedJs.getTime())) {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+              timeZone: 'Asia/Jakarta',
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric'
+            }).formatToParts(parsedJs);
+            const map = {};
+            parts.forEach(p => { map[p.type] = p.value; });
+            return ((map.day) + '-' + (map.month) + '-' + (map.year));
+          }
         }
 
         return str;
@@ -3567,6 +3583,7 @@
         payroll.periode = this.formatPeriodID(payroll.periode || 'Desember 2026');
         const regNo = ('SLIP/' + (String(payroll.periode || '202611').replace(new RegExp('\\s+', 'g'), '')) + '/' + (employee.id));
         const tglCetakFormatted = this.formatDateID(company.tglCetak);
+        const kotaDisplay = (!company.kotaTitimangsa || company.kotaTitimangsa === 'Jakarta Selatan') ? 'Jakarta' : company.kotaTitimangsa;
 
         const modalHtml = (('\n'
           + '          <div class="modal-header">\n'
@@ -3662,7 +3679,7 @@
           + '\n'
           + '              <div class="slip-sign-grid">\n'
           + '                <div></div>\n'
-          + '                <div>') + (this.escapeHtml(company.kotaTitimangsa)) + ', <span class="mono-text">' + (this.escapeHtml(tglCetakFormatted)) + ('</span></div>\n'
+          + '                <div>') + (this.escapeHtml(kotaDisplay)) + ', <span class="mono-text">' + (this.escapeHtml(tglCetakFormatted)) + ('</span></div>\n'
           + '                <div style="padding-top: 8px;">Penerima,</div>\n'
           + '                <div style="padding-top: 8px;">Mengetahui,</div>\n'
           + '                <div style="height: 48px;"></div>\n'

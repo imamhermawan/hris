@@ -954,7 +954,7 @@
     <div class="header-container">
       <div class="brand">
         <div class="brand-mark">
-          <img src="https://github.com/imamhermawan/hris/blob/main/navi-school-logo.png?raw=true" alt="Logo PT NAVI SCHOOL" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.parentElement.textContent='N'; this.parentElement.style.background='var(--primary)'; this.parentElement.style.color='#fff';">
+          <img src="https://github.com/imamhermawan/hris/blob/main/navi-school-logo.png?raw=true" alt="Logo PT NAVI SCHOOL" referrerpolicy="no-referrer" onerror="App.handleBrandLogoError(this)">
         </div>
         <div>
           <div class="brand-title">PT NAVI SCHOOL</div>
@@ -1000,6 +1000,7 @@
 
   <script>
     const APP_BRAND_LOGO_URL = 'https:' + String.fromCharCode(47, 47) + 'github.com/imamhermawan/hris/blob/main/navi-school-logo.png?raw=true';
+    const APP_BRAND_LOGO_FALLBACK = 'https:' + String.fromCharCode(47, 47) + 'raw.githubusercontent.com/imamhermawan/hris/main/navi-school-logo.png';
     const GAS_API_URL = 'https:' + String.fromCharCode(47, 47) + 'script.google.com/macros/s/AKfycbziaN5aczzqDf0T3-b9oY-xPG43BcXOTVWAU7vLmAPZ4vn1kSzqn94KKlIRZdg760XylQ/exec';
 
     /**
@@ -1728,7 +1729,7 @@
           + '            <div class="auth-wrapper">\n'
           + '              <div class="auth-brand-header">\n'
           + '                <div class="brand-mark" style="width: 72px; height: 72px; padding: 6px; margin: 0 auto 14px; font-size: 1.5rem;">\n'
-          + '                  <img src="') + (APP_BRAND_LOGO_URL) + ('" alt="Logo PT NAVI SCHOOL" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'; this.parentElement.textContent=\'N\'; this.parentElement.style.background=\'var(--primary)\'; this.parentElement.style.color=\'#fff\';">\n'
+          + '                  <img src="') + (APP_BRAND_LOGO_URL) + ('" alt="Logo PT NAVI SCHOOL" referrerpolicy="no-referrer" onerror="App.handleBrandLogoError(this)">\n'
           + '                </div>\n'
           + '                <h2 style="font-size: 1.375rem;">PT NAVI SCHOOL</h2>\n'
           + '                <p style="font-size: 0.875rem; color: var(--text-muted); margin-top: 4px;">Portal SDM &amp; Penggajian Karyawan</p>\n'
@@ -1787,6 +1788,21 @@
           + '            </div>\n'
           + '          </div>\n'
           + '        '));
+      },
+
+      handleBrandLogoError(imgEl) {
+        if (!imgEl) return;
+        if (!imgEl.dataset.retried) {
+          imgEl.dataset.retried = '1';
+          imgEl.src = APP_BRAND_LOGO_FALLBACK;
+          return;
+        }
+        imgEl.style.display = 'none';
+        if (imgEl.parentElement) {
+          imgEl.parentElement.textContent = 'N';
+          imgEl.parentElement.style.background = 'var(--primary)';
+          imgEl.parentElement.style.color = '#fff';
+        }
       },
 
       togglePinVisibility(inputId, btnEl) {

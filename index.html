@@ -1377,6 +1377,42 @@
         return ((weekday) + ', ' + (this.formatDateID(d)));
       },
 
+      formatPeriodID(val) {
+        if (!val || val === '-') return '-';
+        const months = [
+          'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        let dt = null;
+        if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+          dt = val;
+        } else {
+          const str = String(val).trim();
+          if (new RegExp('^\\d{4}-\\d{2}-\\d{2}').test(str)) {
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) dt = parsed;
+          } else {
+            return str;
+          }
+        }
+        if (dt) {
+          const ym = this.getWibDateStr(dt).split('-');
+          const mIdx = parseInt(ym[1], 10) - 1;
+          return (months[mIdx] || 'Januari') + ' ' + ym[0];
+        }
+        return String(val).trim();
+      },
+
+      normalizeAppState(data) {
+        if (!data || typeof data !== 'object') return data;
+        if (Array.isArray(data.payrolls)) {
+          data.payrolls = data.payrolls.map(p => Object.assign({}, p, {
+            periode: this.formatPeriodID(p.periode)
+          }));
+        }
+        return data;
+      },
+
       /**
        * Format jam 24 jam seragam (HH:mm:ss atau HH:mm) dengan pemisah titik dua ':'
        */
@@ -1549,7 +1585,7 @@
 
         const res = await Server.call('getInitialAppData', { token });
         if (res.success && res.data && res.data.currentUser) {
-          this.state = res.data;
+          this.state = this.normalizeAppState(res.data);
           this.renderApp();
         } else {
           this.clearSession();
@@ -1690,11 +1726,11 @@
           + '\n'
           + '                <form onsubmit="App.handleLogin(event)">\n'
           + '                  <div class="form-group">\n'
-          + '                    <label class="form-label" for="loginEmail">Email Perusahaan</label>\n'
+          + '                    <label class="form-label" for="loginEmail">Email</label>\n'
           + '                    <input type="email" id="loginEmail" class="form-input" placeholder="nama@navischool.com" required autofocus autocomplete="username">\n'
           + '                  </div>\n'
           + '                  <div class="form-group">\n'
-          + '                    <label class="form-label" for="loginPin">PIN Internal (6 Digit)</label>\n'
+          + '                    <label class="form-label" for="loginPin">PIN</label>\n'
           + '                    <div class="input-with-action">\n'
           + '                      <input type="password" id="loginPin" class="form-input" placeholder="Masukkan 6 digit PIN" maxlength="6" inputmode="numeric" required autocomplete="current-password">\n'
           + '                      <button type="button" class="input-action-btn" id="btnToggleLoginPin" aria-label="Tampilkan atau sembunyikan PIN" onclick="App.togglePinVisibility(\'loginPin\', this)">\n'
@@ -1703,7 +1739,7 @@
           + '                    </div>\n'
           + '                  </div>\n'
           + '                  <button type="submit" id="btnLoginSubmit" class="btn btn-accent" style="width: 100%; min-height: 44px; margin-top: 6px;">\n'
-          + '                    Masuk ke Portal\n'
+          + '                    Masuk\n'
           + '                  </button>\n'
           + '                </form>\n'
           + '\n'
@@ -1804,7 +1840,7 @@
             this.setSession(res.data.token, res.data.user);
             const appRes = await Server.call('getInitialAppData', { token: res.data.token });
             if (appRes.success && appRes.data && appRes.data.currentUser) {
-              this.state = appRes.data;
+              this.state = this.normalizeAppState(appRes.data);
               this.renderApp(false);
               this.notify(('Selamat datang, ' + (appRes.data.currentUser.name) + '.'), 'success');
               return;
@@ -1822,7 +1858,7 @@
         } finally {
           if (btn && document.body.contains(btn)) {
             btn.disabled = false;
-            btn.textContent = 'Masuk ke Portal';
+            btn.textContent = 'Masuk';
           }
         }
       },
@@ -3120,7 +3156,7 @@
   + '                        <div style="font-size: 0.75rem; color: var(--text-muted);" class="mono-text">') + (this.escapeHtml(p.idKaryawan)) + ('</div>\n'
   + '                      </td>\n'
   + '                      <td>') + (this.escapeHtml(p.jabatan)) + ('</td>\n'
-  + '                      <td>') + (this.escapeHtml(p.periode)) + ('</td>\n'
+  + '                      <td style="white-space: nowrap;">') + (this.escapeHtml(p.periode)) + ('</td>\n'
   + '                      <td class="num-tabular">Rp ') + (p.gajiPokok.toLocaleString('id-ID')) + ('</td>\n'
   + '                      <td class="num-tabular">Rp ') + (p.uangLembur.toLocaleString('id-ID')) + ('</td>\n'
   + '                      <td class="num-tabular" style="color: var(--rose-600);">-Rp ') + (p.totalPotongan.toLocaleString('id-ID')) + ('</td>\n'
@@ -3528,6 +3564,7 @@
         }
 
         const { company, employee, payroll, terbilang } = res.data;
+        payroll.periode = this.formatPeriodID(payroll.periode || 'Desember 2026');
         const regNo = ('SLIP/' + (String(payroll.periode || '202611').replace(new RegExp('\\s+', 'g'), '')) + '/' + (employee.id));
         const tglCetakFormatted = this.formatDateID(company.tglCetak);
 
